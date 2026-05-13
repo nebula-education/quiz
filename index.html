@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Response Decision Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Questrial&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #151821;
+    --cream: #F0EBD8;
+    --grey: #8A8FA8;
+    --purple: #6B63E8;
+    --blue: #3CC4F5;
+    --amber: #E8A44A;
+    --dark1: #1E2533;
+    --dark2: #1A1F2E;
+    --red-bg: #3D1F1F;
+    --green-bg: #1A3D2B;
+    --correct-text: #3CC4F5;
+    --wrong-text: #E24B4A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Questrial', sans-serif;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .scale-wrapper {
+    width: 820px;
+    transform-origin: center center;
+  }
+
+  .quiz-wrapper { width: 820px; max-width: 820px; }
+
+  .progress-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--dark1);
+    border-radius: 2px;
+    margin-bottom: 36px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--blue));
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .segment-tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .counter { color: var(--grey); font-size: 13px; }
+
+  /* Client message bubble */
+  .client-message {
+    background: var(--dark2);
+    border: 1px solid rgba(107,99,232,0.2);
+    border-left: 4px solid var(--blue);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .client-message-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .client-message-text {
+    font-family: 'Questrial', sans-serif;
+    font-size: 16px;
+    color: var(--cream);
+    line-height: 1.5;
+  }
+
+  .question-text {
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    color: var(--grey);
+    margin-bottom: 20px;
+  }
+
+  .answers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .answer-card {
+    perspective: 1400px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .answer-card .flip-inner {
+    position: relative;
+    width: 100%;
+    transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+    transform-style: preserve-3d;
+    /* Use grid so both faces stack in the same cell — height adapts to whichever is taller */
+    display: grid;
+    grid-template-areas: "stack";
+  }
+
+  .answer-card.flipped .flip-inner { transform: rotateY(180deg); }
+
+  .answer-face {
+    grid-area: stack;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 12px;
+    padding: 18px 20px 18px 26px;
+    border: 1px solid rgba(107,99,232,0.2);
+    border-left: 5px solid var(--purple);
+    background: var(--dark1);
+    transition: border-color 0.25s ease, background 0.25s ease;
+  }
+
+  .answer-card:hover:not(.answered) .answer-face.front {
+    background: #232A3A;
+    border-color: var(--purple);
+  }
+
+  .answer-back {
+    transform: rotateY(180deg);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  /* Correct back face (green) */
+  .answer-back.correct {
+    background: var(--green-bg);
+    border-color: var(--correct-text);
+    border-left-color: var(--correct-text);
+  }
+
+  /* Wrong back face (red) */
+  .answer-back.wrong {
+    background: var(--red-bg);
+    border-color: var(--wrong-text);
+    border-left-color: var(--wrong-text);
+  }
+
+  .answer-back-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .answer-back.correct .answer-back-icon {
+    background: rgba(60,196,245,0.20);
+    color: var(--correct-text);
+  }
+
+  .answer-back.wrong .answer-back-icon {
+    background: rgba(226,75,74,0.20);
+    color: #F0A89A;
+  }
+
+  .answer-back-content {
+    flex: 1;
+  }
+
+  .answer-back-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .answer-back.correct .answer-back-title { color: var(--correct-text); }
+  .answer-back.wrong .answer-back-title { color: #F0A89A; }
+
+  .answer-back-feedback {
+    font-size: 13.5px;
+    color: var(--cream);
+    line-height: 1.55;
+  }
+
+  .answer-back-tip {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12.5px;
+    color: var(--cream);
+    line-height: 1.5;
+    opacity: 0.85;
+  }
+
+  .answer-back-tip strong {
+    color: var(--cream);
+    font-weight: 700;
+    opacity: 1;
+  }
+
+  .answer-card.dimmed {
+    opacity: 0.35;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .answer-card.answered { cursor: default; }
+  .answer-card.answered .answer-face.front { pointer-events: none; }
+
+  .answer-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--grey);
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+  }
+
+  .answer-text {
+    font-family: 'Questrial', sans-serif;
+    font-size: 14px;
+    color: var(--cream);
+    line-height: 1.6;
+    margin-bottom: 0;
+  }
+
+  .technique-badge {
+    display: inline-block;
+    background: var(--purple);
+    color: var(--cream);
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .nav-buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+
+  .btn-primary {
+    background: var(--purple);
+    color: var(--cream);
+    border: none;
+    padding: 13px 32px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: none;
+  }
+
+  .btn-primary:hover { background: #5a52d5; transform: translateY(-1px); }
+  .btn-primary.visible { display: block; animation: fadeIn 0.4s ease; }
+
+  /* Results */
+  .results-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .results-screen.visible { display: block; animation: fadeIn 0.5s ease; }
+
+  .results-icon { font-size: 56px; margin-bottom: 20px; }
+
+  .results-title {
+    font-family: 'Lora', serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 12px;
+  }
+
+  .results-subtitle {
+    font-size: 15px;
+    color: var(--grey);
+    margin-bottom: 36px;
+    line-height: 1.7;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .score-badge {
+    display: inline-block;
+    background: var(--purple);
+    color: var(--cream);
+    padding: 12px 36px;
+    border-radius: 30px;
+    font-family: 'Lora', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 32px;
+  }
+
+  .btn-restart {
+    background: transparent;
+    color: var(--blue);
+    border: 1px solid var(--blue);
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Questrial', sans-serif;
+  }
+
+  .btn-restart:hover { background: var(--blue); color: var(--bg); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-slide { animation: fadeIn 0.4s ease; }
+
+  /* ── INTRO SCREEN ── */
+  .intro-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 48px 20px;
+    animation: fadeIn 0.5s ease;
+  }
+  .intro-title {
+    font-family: 'Lora', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 16px;
+    line-height: 1.25;
+  }
+  .intro-task-box {
+    background: var(--dark1);
+    border-left: 4px solid var(--purple);
+    border-radius: 12px;
+    padding: 20px 24px;
+    max-width: 580px;
+    width: 100%;
+    margin-bottom: 40px;
+    text-align: left;
+  }
+  .intro-task-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 8px;
+  }
+  .intro-task-text {
+    font-size: 15px;
+    color: var(--cream);
+    line-height: 1.6;
+  }
+  .intro-meta {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .intro-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--grey);
+  }
+  .intro-meta-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--purple);
+  }
+  .btn-start {
+    background: var(--purple);
+    color: var(--cream);
+    border: none;
+    padding: 14px 40px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-start:hover { background: #5a52d5; transform: translateY(-2px); }
+  .btn-finish {
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    color: var(--cream);
+    border: none;
+    padding: 14px 44px;
+    border-radius: 30px;
+    font-family: 'Questrial', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    margin-top: 12px;
+  }
+  .btn-finish:hover { opacity: 0.88; transform: translateY(-2px); }
+</style>
+</head>
+<body>
+<div class="scale-wrapper" id="scaleWrapper">
+
+<div id="introScreen" class="intro-screen">
+  <h1 class="intro-title">Response Decision Quiz</h1>
+  <div class="intro-task-box">
+    <div class="intro-task-label">Your task</div>
+    <div class="intro-task-text">Each question shows a real client message. Choose the response that works best for that specific client segment — the one that feels human, relevant, and builds trust.</div>
+  </div>
+  <div class="intro-meta">
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>5 questions</div>
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>One correct answer per question</div>
+    <div class="intro-meta-item"><div class="intro-meta-dot"></div>Retry until you get it right</div>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">Start quiz →</button>
+</div>
+
+<div id="quizMain" style="display:none;">
+<div class="quiz-wrapper">
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+
+  <div id="quizContainer"></div>
+
+  <div class="results-screen" id="resultsScreen">
+    <div class="results-icon">✨</div>
+    <div class="results-title" id="resTitle">Well done!</div>
+    <div class="results-subtitle" id="resSubtitle">You clearly understand how to adapt your response to each client segment.</div>
+    <button class="btn-finish" onclick="restartQuiz()">Finish</button>
+  </div>
+</div>
+</div><!-- end quizMain -->
+
+<script>
+const questions = [
+  {
+    segment: "Low",
+    segmentColor: "#6B63E8",
+    segmentTextColor: "#F0EBD8",
+    counter: "Question 1 of 5",
+    clientMessage: '"He keeps texting me but never makes plans. I don\'t understand what he wants. What should I do?"',
+    question: "Which response works best for a Low client?",
+    options: [
+      {
+        letter: "A",
+        text: '"Oh sweetheart, I totally feel you — this is so confusing! The cards are flying out! The universe has big things planned for you both."',
+        correct: false,
+        feedback: "Too much energy, no real answer. A Low client wants a clear explanation and a next step — not enthusiasm.",
+        tip: "Explain what's happening and give one clear next step."
+      },
+      {
+        letter: "B",
+        text: '"His mixed signals come from avoiding real commitment. The clearest step right now is to stop waiting for clarity from him and start deciding what you actually need from this."',
+        correct: true,
+        feedback: "You named the cause and gave a clear direction. That's exactly what a Low client needs.",
+        technique: "Cause → Direction"
+      },
+      {
+        letter: "C",
+        text: '"I hear you — this is really draining. Do you want me to focus on his feelings, or on what he\'s likely to do next?"',
+        correct: false,
+        feedback: "A Low client wants you to give the answer, not ask them to choose the direction.",
+        tip: "Just give the answer."
+      }
+    ]
+  },
+  {
+    segment: "Promising",
+    segmentColor: "#1A2F2F",
+    segmentTextColor: "#3CC4F5",
+    counter: "Question 2 of 5",
+    clientMessage: '"I keep going back to him even though I know it\'s not good for me. Why do I keep doing this?"',
+    question: "Which response works best for a Promising client?",
+    options: [
+      {
+        letter: "A",
+        text: '"It\'s not weakness — it\'s a pattern. The pull isn\'t really just about him. It\'s about the comfort of something familiar, even when it hurts. And that\'s something we can look at together."',
+        correct: true,
+        feedback: "You took her question seriously and explained the pattern without judging her. That's what builds trust with Promising clients.",
+        technique: "Deep situation explanation"
+      },
+      {
+        letter: "B",
+        text: '"Brighter days are ahead! The cards show a very positive outcome — this connection has real potential."',
+        correct: false,
+        feedback: "She asked an honest question about herself. This answer ignores it completely.",
+        tip: "Answer the actual question — why does the pattern keep repeating?"
+      },
+      {
+        letter: "C",
+        text: '"I hear you. This connection clearly still means a lot — let me look at the energy and see what the cards show."',
+        correct: false,
+        feedback: "You redirected to the connection instead of answering what she actually asked.",
+        tip: "Answer the hard question directly."
+      }
+    ]
+  },
+  {
+    segment: "Non-Payer",
+    segmentColor: "#3CC4F5",
+    segmentTextColor: "#151821",
+    counter: "Question 3 of 5",
+    clientMessage: '"I\'ve been feeling so lost lately. Will he ever reach out to me again?"',
+    question: "Which response works best for a Non-Payer client?",
+    options: [
+      {
+        letter: "A",
+        text: '"I can feel how heavy this uncertainty has been. I\'m already tuning in — and what stands out first is that this isn\'t a final ending. There\'s still movement here."',
+        correct: true,
+        feedback: "You gave a first insight immediately — the client feels something real is already happening.",
+        technique: "Proof & immediacy"
+      },
+      {
+        letter: "B",
+        text: '"Hello! Thank you for reaching out. What is his name and how long have you been apart?"',
+        correct: false,
+        feedback: "You opened with questions instead of giving anything. A Non-Payer needs to feel the session has already started.",
+        tip: "Start with a first impression right away."
+      },
+      {
+        letter: "C",
+        text: '"Of course! Let me do a full tarot reading. This will take a moment — please give me a few minutes to connect."',
+        correct: false,
+        feedback: "You asked her to wait. For a Non-Payer, waiting = doubt.",
+        tip: "Give a first impression first. Describe the method after."
+      }
+    ]
+  },
+  {
+    segment: "Promising",
+    segmentColor: "#1A2F2F",
+    segmentTextColor: "#3CC4F5",
+    counter: "Question 4 of 5",
+    clientMessage: '"You told me last time that he would reach out by the end of the month. That didn\'t happen. Now I don\'t know what to believe."',
+    question: "Which response works best for a Promising client?",
+    options: [
+      {
+        letter: "A",
+        text: '"Timing in readings shifts so much — energy moves in unexpected ways! Something beautiful is still coming your way."',
+        correct: false,
+        feedback: "She's questioning whether she can trust you. Vague hope makes it worse.",
+        tip: "Be honest about what happened. Then offer something grounded. (See answer B)"
+      },
+      {
+        letter: "B",
+        text: '"That\'s a fair point, and I will be honest with you. Timing is hard to pin down — I see direction, not exact dates. Let me look at where things actually stand today, without the timeline pressure."',
+        correct: true,
+        feedback: "You were honest about the limitation and moved forward with something real. That's how you rebuild trust with a Promising client.",
+        technique: "Realistic & balanced interpretation"
+      },
+      {
+        letter: "C",
+        text: '"I totally understand — timing is always unpredictable. Don\'t worry, what I saw for you is still valid. Let\'s focus on what\'s coming next."',
+        correct: false,
+        feedback: "You dismissed her concern and moved on as if nothing happened.",
+        tip: "Address the trust issue first. Then offer the reading."
+      }
+    ]
+  },
+  {
+    segment: "Casual",
+    segmentColor: "#9B6FE8",
+    segmentTextColor: "#F0EBD8",
+    counter: "Question 5 of 5",
+    clientMessage: '"I just feel so stuck. Like nothing is moving forward with him. It\'s been months."',
+    question: "Which response works best for a Casual client?",
+    options: [
+      {
+        letter: "A",
+        text: '"I hear the heaviness in what you\'re saying. I\'m here with you — let\'s slow down and look at what\'s really going on step by step."',
+        correct: false,
+        feedback: "Too slow for Casual. \"Step by step\" kills the energy.",
+        tip: "Match their energy. Add movement and imagery."
+      },
+      {
+        letter: "B",
+        text: '"What you\'re feeling comes from his inconsistency — he reaches out but avoids commitment. The most useful step now is to focus on your own stability."',
+        correct: false,
+        feedback: "Correct answer — but too dry. A Casual client wants to feel something, not just understand something.",
+        tip: "Add an image that creates a feeling."
+      },
+      {
+        letter: "C",
+        text: '"Your energy feels like standing in fog — you\'re moving, but you can\'t see ahead yet. That\'s not being stuck. That\'s a turning point. Do you want me to look at what\'s about to shift?"',
+        correct: true,
+        feedback: "Vivid image, mood shift, client gets to choose the direction. That's the Casual experience.",
+        technique: "Sensory metaphor"
+      }
+    ]
+  }
+];
+
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  answered = false;
+
+  document.getElementById('progressFill').style.width = `${(currentQ / questions.length) * 100}%`;
+
+  const html = `
+    <div class="quiz-slide">
+      <div class="quiz-header">
+        <span class="segment-tag" style="background:${q.segmentColor}; color:${q.segmentTextColor}">${q.segment}</span>
+        <span class="counter">${q.counter}</span>
+      </div>
+
+      <div class="client-message">
+        <div class="client-message-label">Client message</div>
+        <div class="client-message-text">${q.clientMessage}</div>
+      </div>
+
+      <div class="question-text">Which response works best for this client?</div>
+
+      <div class="answers">
+        ${q.options.map((opt, i) => {
+          const backClass = opt.correct ? 'correct' : 'wrong';
+          const backIcon = opt.correct ? '✓' : '✕';
+          const backTitle = opt.correct ? 'Correct!' : 'Not quite';
+          const tipBlock = (!opt.correct && opt.tip)
+            ? `<div class="answer-back-tip"><strong>Try this:</strong> ${opt.tip}</div>`
+            : '';
+          const techniqueBlock = (opt.correct && opt.technique)
+            ? `<div class="answer-back-tip"><strong>Technique:</strong> ${opt.technique}</div>`
+            : '';
+          return `
+          <div class="answer-card" id="card-${i}" onclick="handleAnswer(${i})">
+            <div class="flip-inner">
+              <div class="answer-face front">
+                <div class="answer-label">Option ${opt.letter}</div>
+                <div class="answer-text">${opt.text}</div>
+              </div>
+              <div class="answer-face answer-back ${backClass}">
+                <div class="answer-back-icon">${backIcon}</div>
+                <div class="answer-back-content">
+                  <div class="answer-back-title">${backTitle}</div>
+                  <div class="answer-back-feedback">${opt.feedback}</div>
+                  ${tipBlock}
+                  ${techniqueBlock}
+                </div>
+              </div>
+            </div>
+          </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-primary" id="btnTryAgain" style="display:none; background:transparent; color:var(--grey); border:1px solid rgba(138,143,168,0.3);" onclick="tryAgain()">Try again</button>
+        <button class="btn-primary" id="btnNext" style="display:none;" onclick="nextQuestion()">
+          ${currentQ < questions.length - 1 ? 'Next →' : 'See results'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('quizContainer').innerHTML = html;
+}
+
+function handleAnswer(selectedIdx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[currentQ];
+  const selectedOpt = q.options[selectedIdx];
+
+  // Flip the selected card
+  const card = document.getElementById(`card-${selectedIdx}`);
+  card.classList.add('flipped', 'answered');
+
+  // Disable all from further interaction
+  q.options.forEach((_, i) => document.getElementById(`card-${i}`).classList.add('answered'));
+
+  // Dim others
+  q.options.forEach((_, i) => {
+    if (i !== selectedIdx) document.getElementById(`card-${i}`).classList.add('dimmed');
+  });
+
+  if (selectedOpt.correct) {
+    score++;
+    document.getElementById('btnNext').style.display = 'block';
+  } else {
+    document.getElementById('btnTryAgain').style.display = 'block';
+  }
+}
+
+function tryAgain() {
+  answered = false;
+  const q = questions[currentQ];
+
+  q.options.forEach((_, i) => {
+    const card = document.getElementById(`card-${i}`);
+    card.classList.remove('answered', 'dimmed', 'flipped');
+  });
+
+  document.getElementById('btnTryAgain').style.display = 'none';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ < questions.length) {
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function startQuiz() {
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('quizMain').style.display = 'block';
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quizContainer').style.display = 'none';
+  document.getElementById('progressFill').style.width = '100%';
+
+  const results = document.getElementById('resultsScreen');
+  results.classList.add('visible');
+
+}
+
+function restartQuiz() {
+  currentQ = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('quizContainer').style.display = 'block';
+  document.getElementById('resultsScreen').classList.remove('visible');
+  document.getElementById('quizMain').style.display = 'none';
+  document.getElementById('introScreen').style.display = 'flex';
+}
+
+</script>
+</div>
+
+<script>
+function scaleQuiz() {
+  var wrapper = document.getElementById('scaleWrapper');
+  if (!wrapper) return;
+  var scaleX = window.innerWidth / 860;
+  var scaleY = window.innerHeight / wrapper.scrollHeight;
+  var scale = Math.min(scaleX, scaleY, 1);
+  wrapper.style.transform = 'scale(' + scale + ')';
+}
+window.addEventListener('load', scaleQuiz);
+window.addEventListener('resize', scaleQuiz);
+</script>
+</body>
+</html>
